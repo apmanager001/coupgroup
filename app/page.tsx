@@ -1,5 +1,4 @@
 import type { CSSProperties } from "react";
-import type { Metadata } from "next";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -18,31 +17,15 @@ import {
   featuredStats,
   getSiteUrl,
   siteAuthor,
+  siteSeo,
   standaloneProjects,
   type ProjectShowcase,
 } from "@/app/lib/site-content";
 
 const siteUrl = getSiteUrl();
-const pageTitle = "Project Showcase";
-const pageDescription =
-  "A profile site for Robert Foley featuring standalone launches and coupgroup.com builds, presented with strong front-end design and search-friendly structure.";
 
-export const metadata: Metadata = {
-  title: pageTitle,
-  description: pageDescription,
-  alternates: {
-    canonical: "/",
-  },
-  openGraph: {
-    title: `${pageTitle} | ${siteAuthor.name}`,
-    description: pageDescription,
-    url: siteUrl,
-  },
-  twitter: {
-    title: `${pageTitle} | ${siteAuthor.name}`,
-    description: pageDescription,
-  },
-};
+// Page metadata is inherited from app/layout.tsx so the Open Graph fields
+// (type, siteName, locale, image) are not replaced by a partial override.
 
 function SectionHeading({
   eyebrow,
@@ -195,6 +178,9 @@ function ProjectCard({
             target="_blank"
             rel="noreferrer"
             aria-label={`Visit ${project.name}`}
+            data-umami-event="project-visit"
+            data-umami-event-project={project.name}
+            data-umami-event-type={sectionLabel}
           >
             Visit
             <ArrowUpRight className="size-4" />
@@ -210,33 +196,58 @@ export default function Home() {
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "WebSite",
+        "@id": `${siteUrl}/#website`,
+        url: siteUrl,
+        name: siteSeo.siteName,
+        description: siteSeo.description,
+        inLanguage: "en-US",
+        author: { "@id": `${siteUrl}/#author` },
+        publisher: { "@id": `${siteUrl}/#author` },
+      },
+      {
         "@type": "Person",
         "@id": `${siteUrl}/#author`,
         name: siteAuthor.name,
+        givenName: siteAuthor.firstName,
+        familyName: siteAuthor.lastName,
         jobTitle: siteAuthor.role,
         url: siteAuthor.personalSite,
         description: siteAuthor.description,
+        sameAs: siteAuthor.sameAs,
         knowsAbout: [
           "Web development",
           "Next.js",
+          "React",
           "Frontend architecture",
-          "SEO-friendly websites",
+          "Search engine optimization",
         ],
       },
       {
-        "@type": "CollectionPage",
-        "@id": `${siteUrl}/#showcase`,
+        "@type": ["ProfilePage", "CollectionPage"],
+        "@id": `${siteUrl}/#webpage`,
         url: siteUrl,
-        name: `${siteAuthor.name} Project Showcase`,
-        description: pageDescription,
-        author: { "@id": `${siteUrl}/#author` },
-        mainEntity: {
+        name: siteSeo.title,
+        description: siteSeo.description,
+        inLanguage: "en-US",
+        isPartOf: { "@id": `${siteUrl}/#website` },
+        about: { "@id": `${siteUrl}/#author` },
+        mainEntity: { "@id": `${siteUrl}/#author` },
+        primaryImageOfPage: `${siteUrl}/opengraph-image`,
+        hasPart: {
           "@type": "ItemList",
+          name: `Projects by ${siteAuthor.name}`,
+          numberOfItems: allProjects.length,
           itemListElement: allProjects.map((project, index) => ({
             "@type": "ListItem",
             position: index + 1,
-            name: project.name,
-            url: project.url,
+            item: {
+              "@type": "WebSite",
+              name: project.name,
+              url: project.url,
+              description: project.summary,
+              creator: { "@id": `${siteUrl}/#author` },
+            },
           })),
         },
       },
@@ -247,7 +258,9 @@ export default function Home() {
     <main className="site-shell relative isolate flex-1 overflow-hidden">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+        }}
       />
 
       <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-48rem bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.64),transparent_34%),radial-gradient(circle_at_74%_12%,rgba(56,189,248,0.18),transparent_18%),radial-gradient(circle_at_48%_24%,rgba(249,115,22,0.2),transparent_22%)]" />

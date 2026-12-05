@@ -1,6 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { IBM_Plex_Mono, Manrope, Space_Grotesk } from "next/font/google";
-import { getSiteUrl, siteAuthor } from "@/app/lib/site-content";
+import {
+  allProjects,
+  getSiteUrl,
+  siteAuthor,
+  siteSeo,
+} from "@/app/lib/site-content";
 import "./globals.css";
 
 const displayFont = Space_Grotesk({
@@ -21,42 +27,54 @@ const monoFont = IBM_Plex_Mono({
 
 const siteUrl = getSiteUrl();
 const googleSiteVerification = process.env.GOOGLE_SITE_VERIFICATION;
+const bingSiteVerification = process.env.BING_SITE_VERIFICATION;
+
+const umamiScriptUrl = "https://www.umami.coupgroup.com/stats.js";
+const umamiWebsiteId = "f556b748-b8ea-4674-9d63-25276a48c52d";
+// Umami only records visits on these hostnames, so localhost is ignored.
+const umamiDomains = "coupgroup.com,www.coupgroup.com";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: `${siteAuthor.name} | ${siteAuthor.role}`,
+    default: siteSeo.title,
     template: `%s | ${siteAuthor.name}`,
   },
-  description: siteAuthor.description,
-  applicationName: `${siteAuthor.name} Projects`,
+  description: siteSeo.description,
+  applicationName: siteSeo.siteName,
   authors: [{ name: siteAuthor.name, url: siteAuthor.personalSite }],
   creator: siteAuthor.name,
   publisher: siteAuthor.name,
   category: "technology",
   keywords: [
     "Robert Foley",
+    "Robert Foley web developer",
     "web developer",
-    "frontend developer",
-    "Next.js portfolio",
+    "full stack web developer",
+    "Next.js developer",
+    "React developer",
+    "web developer portfolio",
     "coupgroup",
-    "project showcase",
+    "Coup Group",
+    ...allProjects.map((project) => project.name),
   ],
   alternates: {
     canonical: "/",
   },
   openGraph: {
-    type: "website",
-    url: siteUrl,
-    siteName: `${siteAuthor.name} Projects`,
-    title: `${siteAuthor.name} | ${siteAuthor.role}`,
-    description: siteAuthor.description,
+    type: "profile",
+    firstName: siteAuthor.firstName,
+    lastName: siteAuthor.lastName,
+    url: "/",
+    siteName: siteSeo.siteName,
+    title: siteSeo.title,
+    description: siteSeo.description,
     locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
-    title: `${siteAuthor.name} | ${siteAuthor.role}`,
-    description: siteAuthor.description,
+    title: siteSeo.title,
+    description: siteSeo.description,
   },
   robots: {
     index: true,
@@ -69,11 +87,17 @@ export const metadata: Metadata = {
       "max-video-preview": -1,
     },
   },
-  verification: googleSiteVerification
-    ? {
-        google: googleSiteVerification,
-      }
-    : undefined,
+  formatDetection: {
+    email: false,
+    address: false,
+    telephone: false,
+  },
+  verification: {
+    ...(googleSiteVerification ? { google: googleSiteVerification } : {}),
+    ...(bingSiteVerification
+      ? { other: { "msvalidate.01": bingSiteVerification } }
+      : {}),
+  },
 };
 
 export const viewport: Viewport = {
@@ -94,7 +118,15 @@ export default function RootLayout({
       data-theme="light"
       className={`${displayFont.variable} ${bodyFont.variable} ${monoFont.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+      <body className="min-h-full flex flex-col font-sans">
+        {children}
+        <Script
+          src={umamiScriptUrl}
+          data-website-id={umamiWebsiteId}
+          data-domains={umamiDomains}
+          strategy="afterInteractive"
+        />
+      </body>
     </html>
   );
 }
